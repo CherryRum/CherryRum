@@ -96,19 +96,19 @@ def draw(cells):
                         f'rx="{radius*.60:.1f}" fill="var(--snake)" opacity="{1-i*.075:.3f}"/>')
         else:
             body.append('''<g class="face">
-<path d="M6 0h5l2-1.5M11 0l2 1.5" fill="none" stroke="#f45e79" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M6 0h5l2-1.5M11 0l2 1.5" fill="none" stroke="#e45a47" stroke-width="1.4" stroke-linecap="round"/>
 <rect x="-7.5" y="-7.5" width="15" height="15" rx="5" fill="var(--head)"/>
 <circle cx="3" cy="-3" r="1.7" fill="white"/><circle cx="3" cy="3" r="1.7" fill="white"/>
-<circle cx="3.6" cy="-3" r=".85" fill="#19264c"/><circle cx="3.6" cy="3" r=".85" fill="#19264c"/>
+<circle cx="3.6" cy="-3" r=".85" fill="#51261f"/><circle cx="3.6" cy="3" r=".85" fill="#51261f"/>
 </g>''')
         body.append('</g>')
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="118" viewBox="0 0 {width} 118" role="img" aria-labelledby="title">
 <title id="title">CherryRum 的 GitHub 贡献日历 · 贪吃蛇</title>
 <style>
-:root{{--empty:#ebeff3;--l1:#87df9b;--l2:#39be63;--l3:#23954d;--l4:#146437;--snake:#5455d6;--head:#3f42bd}}
+:root{{--empty:#ebf0ed;--l1:#a3d5b1;--l2:#61b591;--l3:#34846a;--l4:#1f5c4b;--snake:#cc6448;--head:#b4432e}}
 @media(prefers-color-scheme:dark){{
-:root{{--empty:#19222e;--l1:#17633d;--l2:#238b50;--l3:#31bc64;--l4:#63e484;--snake:#a696ff;--head:#796be8}}
+:root{{--empty:#1a2528;--l1:#245343;--l2:#368165;--l3:#54b48f;--l4:#a4deb0;--snake:#ff9674;--head:#f17354}}
 }}
 .l1{{fill:var(--l1)}}.l2{{fill:var(--l2)}}.l3{{fill:var(--l3)}}.l4{{fill:var(--l4)}}
 @keyframes move{{{''.join(positions)}}}
