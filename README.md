@@ -2,9 +2,9 @@
 
 > 已识乾坤大，犹怜草木青。
 
-平时用 Java 和 Go 写后端和基础组件。做过跨库数据同步和信创适配，也折腾过 JVM 字节码。
+平时做系统架构，Java、Go、Python、TypeScript、Rust 都会一点。
 
-我在 [GMKit](https://github.com/gmkits/gmkit) 里做国密算法的跨语言互通。比如 Java 签的名，TypeScript 要能验，反过来也一样。
+做过跨库数据同步和信创适配，折腾过 JVM 字节码，也在 [GMKit](https://github.com/gmkits/gmkit) 里做国密算法的跨语言互通。
 
 喜欢数论和组合数学，用 [Lean 4](https://github.com/CherryRum/math-results/blob/main/README.zh-CN.md) 写证明。
 
