@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  我是<b>沐木</b>，在知乎叫<a href="https://www.zhihu.com/people/sjiyuanyunyan">旧信</a>。平时做系统架构，Java、Go、Python、TypeScript、Rust 都会一点。<br>
-  写过跨库同步和字节码工具，也在做国密互通。闲下来爱琢磨素数和排列，偶尔用 <a href="https://github.com/CherryRum/math-results/blob/main/README.zh-CN.md">Lean 4</a> 写证明。
+  <b>沐木</b>，在知乎叫<a href="https://www.zhihu.com/people/sjiyuanyunyan">旧信</a>。做系统架构，Java、Go、Python、TypeScript、Rust 都会一点。<br>
+  写过跨库同步和字节码工具，也做国密互通。闲时爱琢磨素数和排列，用 <a href="https://github.com/CherryRum/math-results/blob/main/README.zh-CN.md">Lean 4</a> 写证明。
 </p>
 
 <p align="center">
