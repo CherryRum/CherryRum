@@ -1,6 +1,9 @@
-"""Generate the profile animation from the public GitHub contribution calendar."""
-from datetime import date
+"""Render desktop and narrow layouts from one snapshot of the public GitHub calendar."""
+import sys
+from calendar import month_abbr
+from datetime import date, timedelta
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 
@@ -14,18 +17,21 @@ class Calendar(HTMLParser):
         if tag == "td" and "data-date" in data and "data-level" in data:
             self.days[date.fromisoformat(data["data-date"])] = int(data["data-level"])
 
+    def snapshot(self):
+        if len(self.days) < 350 or (max(self.days) - min(self.days)).days + 1 != len(self.days):
+            raise ValueError("Incomplete calendar")
+        day = min(self.days)
+        sunday = day - timedelta(days=(day.weekday() + 1) % 7)
+        cells = {divmod((d - sunday).days, 7): level for d, level in sorted(self.days.items())}
+        return sunday, cells
+
 
 def load_calendar():
     url = "https://github.com/users/CherryRum/contributions"
     parser = Calendar()
     with urlopen(Request(url, headers={"User-Agent": "CherryRum/profile"}), timeout=30) as response:
         parser.feed(response.read().decode())
-    if len(parser.days) < 350:
-        raise ValueError("Incomplete calendar")
-    start = min(parser.days)
-    sunday_offset = (start.weekday() + 1) % 7
-    return {divmod((day - start).days + sunday_offset, 7): level
-            for day, level in sorted(parser.days.items())}
+    return parser.snapshot()
 
 
 def route(cells):
@@ -55,79 +61,121 @@ def route(cells):
     return path
 
 
-def draw(cells):
-    path = route(cells)
-    visits = {point: index for index, point in enumerate(path)}
-    step, seconds = 16, 0.158
-    count = len(path) - 1
-    width = path[-1][0] * step
-    # Begin with the whole snake visible, including when motion is disabled.
-    phase = next(i for i, (x, y) in enumerate(path) if x >= 8)
-    duration = count * seconds
+STEP = 16
+GUTTER = 36
+TOP = 28
+HEIGHT = 7 * STEP + 14
+PITCH = TOP + HEIGHT + 8
+LENGTH = 14
 
-    def pct(index):
-        return f"{100 * index / count:.4f}%"
+
+def labels(sunday, start, stop, top):
+    """Lay out GitHub's month and weekday guides outside the moving layer."""
+    for y, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        yield f'<text x="0" y="{top + 20 + STEP*y}">{name}</text>'
+    # A month starts above the week containing the previous month's last day.
+    month = (sunday + timedelta(weeks=start)).month
+    for col in range(start, stop):
+        next_month = (sunday + timedelta(weeks=col + 1)).month
+        if next_month != month or (col == start and (sunday + timedelta(weeks=start+2)).month == month):
+            if col + 2 <= stop:
+                yield f'<text x="{GUTTER + (col-start)*STEP}" y="{top - 6}">{month_abbr[next_month]}</text>'
+        month = next_month
+
+
+def draw(sunday, cells, mobile=False):
+    path = route(cells)
+    count = len(path) - 1
+    weeks = path[-1][0]
+    columns = (weeks + 1) // 2 if mobile else weeks
+    width = GUTTER + STEP * columns
+    height = TOP + HEIGHT + (PITCH if mobile else 0)
+    seconds = 0.155
+    duration = count * seconds
+    phase = next(i for i, (x, y) in enumerate(path) if x >= 10 and i >= LENGTH)
+    visits = {point: i for i, point in enumerate(path)}
+
+    def pct(i):
+        return f"{100 * i / count:.4f}%"
 
     positions, turns = [], []
     for i, (x, y) in enumerate(path):
         if i == 0 or i == count or path[i-1][0] == x or path[i+1][0] == x:
-            positions.append(f"{pct(i)}{{transform:translate({x*step+8}px,{y*step+11}px)}}")
+            positions.append(f"{pct(i)}{{transform:translate({x*STEP+8}px,{y*STEP+15}px)}}")
         if i < count:
             angle = 90 * (path[i+1][1] - y)
             if not i or angle != previous:
                 turns.append(f"{pct(i)}{{transform:rotate({angle}deg)}}")
             previous = angle
-    grid, food = [], []
+
+    grid = []
     for (x, y), level in cells.items():
-        tile = f'x="{x*step+2}" y="{y*step+5}" width="12" height="12" rx="3"'
-        grid.append(f'<rect {tile}/>')
+        timing = ""
         if level:
-            i = visits[x, y]
-            # Fade back in after the tail passes so the calendar stays legible.
-            delay = (i - phase) * seconds - duration
-            food.append(f'<rect {tile} class="l{level}" style="animation-delay:{delay:.3f}s"/>')
+            delay = (visits[x, y] - phase) * seconds - duration
+            timing = f' style="animation-delay:{delay:.3f}s"'
+        grid.append(f'<rect x="{x*STEP+1.25}" y="{y*STEP+8.25}" class="l{level}"{timing}/>')
 
     body = []
-    for i in range(9, -1, -1):
-        radius = round(7.5 - .51 * i, 2)
+    for i in range(LENGTH - 1, -1, -1):
         body.append(f'<g class="move" style="animation-delay:{(i-phase)*seconds:.3f}s">')
         if i:
+            radius = round(8.6 - 4.6 * (i / LENGTH)**1.6, 2)
             body.append(f'<rect x="{-radius}" y="{-radius}" width="{radius*2}" height="{radius*2}" '
-                        f'rx="{radius*.60:.1f}" fill="var(--snake)" opacity="{1-i*.075:.3f}"/>')
+                        f'rx="{radius*.72:.1f}" fill="var(--snake)" opacity="{1-i*.044:.3f}"/>')
         else:
             body.append('''<g class="face">
-<path d="M6 0h5l2-1.5M11 0l2 1.5" fill="none" stroke="#e45a47" stroke-width="1.4" stroke-linecap="round"/>
-<rect x="-7.5" y="-7.5" width="15" height="15" rx="5" fill="var(--head)"/>
-<circle cx="3" cy="-3" r="1.7" fill="white"/><circle cx="3" cy="3" r="1.7" fill="white"/>
-<circle cx="3.6" cy="-3" r=".85" fill="#51261f"/><circle cx="3.6" cy="3" r=".85" fill="#51261f"/>
+<path d="M9 0h6l3-2M15 0l3 2" fill="none" stroke="#e25948" stroke-width="1.8" stroke-linecap="round"/>
+<rect x="-11" y="-10" width="22" height="20" rx="8" fill="var(--head)" stroke="var(--rim)" stroke-width="1.4"/>
+<circle cx="4" cy="-4" r="2.7" fill="white"/><circle cx="4" cy="4" r="2.7" fill="white"/>
+<circle cx="4.8" cy="-4" r="1.4" fill="#44211e"/><circle cx="4.8" cy="4" r="1.4" fill="#44211e"/>
 </g>''')
         body.append('</g>')
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="118" viewBox="0 0 {width} 118" role="img" aria-labelledby="title">
-<title id="title">CherryRum 的 GitHub 贡献日历 · 贪吃蛇</title>
+    # Both narrow-screen panels are windows on the same timeline. The head
+    # enters the second half while the tail is still exiting the first.
+    panels = []
+    for row, start in enumerate(range(0, weeks, columns)):
+        top = TOP + row * PITCH
+        stop = min(weeks, start + columns)
+        span = (stop - start) * STEP
+        panels.extend(labels(sunday, start, stop, top))
+        panels.append(f'<svg x="{GUTTER}" y="{top}" width="{span}" height="{HEIGHT}" '
+                      f'viewBox="{start*STEP} 0 {span} {HEIGHT}" overflow="hidden">')
+        panels.append('<use href="#track"/></svg>')
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
+<title id="title">CherryRum 的 GitHub 公开贡献日历 · 贪吃蛇</title>
 <style>
-:root{{--empty:#ebf0ed;--l1:#a3d5b1;--l2:#61b591;--l3:#34846a;--l4:#1f5c4b;--snake:#cc6448;--head:#b4432e}}
+:root{{--empty:#ebeff2;--l1:#9bdfa6;--l2:#43c36b;--l3:#2b9b51;--l4:#1c693b;--snake:#cf5f42;--head:#b7402b;--rim:#fff;--label:#596960}}
 @media(prefers-color-scheme:dark){{
-:root{{--empty:#1a2528;--l1:#245343;--l2:#368165;--l3:#54b48f;--l4:#a4deb0;--snake:#ff9674;--head:#f17354}}
+:root{{--empty:#18212b;--l1:#0e4429;--l2:#006d32;--l3:#26a641;--l4:#39d353;--snake:#ff9972;--head:#e96548;--rim:#0d1117;--label:#b0c2b9}}
 }}
-.l1{{fill:var(--l1)}}.l2{{fill:var(--l2)}}.l3{{fill:var(--l3)}}.l4{{fill:var(--l4)}}
+text{{font:{"15" if mobile else "13"}px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:var(--label)}}
+.grid rect{{width:13.5px;height:13.5px;rx:3px;fill:var(--empty)}}
+.grid .l1{{fill:var(--l1)}}.grid .l2{{fill:var(--l2)}}.grid .l3{{fill:var(--l3)}}.grid .l4{{fill:var(--l4)}}
 @keyframes move{{{''.join(positions)}}}
 @keyframes turn{{{''.join(turns)}100%{{transform:rotate(0deg)}}}}
-@keyframes eat{{0%,{pct(13)}{{opacity:0}}{pct(22)},99.8%{{opacity:1}}100%{{opacity:0}}}}
+@keyframes eat{{0%,{pct(LENGTH)}{{opacity:.62}}{pct(LENGTH+4)},99.9%{{opacity:1}}100%{{opacity:.62}}}}
 .move{{animation:move {duration:.3f}s linear infinite}}
 .face{{animation:turn {duration:.3f}s steps(1,end) {-phase*seconds:.3f}s infinite}}
-.food rect{{animation:eat {duration:.3f}s linear infinite}}
-@media(prefers-reduced-motion:reduce){{.move,.face{{animation-play-state:paused}}.food rect{{animation:none}}}}
+.grid rect:not(.l0){{animation:eat {duration:.3f}s linear infinite}}
+@media(prefers-reduced-motion:reduce){{.move,.face{{animation-play-state:paused}}.grid rect:not(.l0){{animation:none}}}}
 </style>
-<g fill="var(--empty)">
+<defs>
+<g id="track">
+<g class="grid">
 {chr(10).join(grid)}
 </g>
-<g class="food">
-{chr(10).join(food)}
-</g>
 {chr(10).join(body)}
+</g>
+</defs>
+{chr(10).join(panels)}
 </svg>'''
 
 
 if __name__ == "__main__":
-    print(draw(load_calendar()))
+    directory = Path(sys.argv[1])
+    snapshot = load_calendar()
+    (directory / "snake.svg").write_text(draw(*snapshot), encoding="utf-8")
+    (directory / "snake-mobile.svg").write_text(draw(*snapshot, mobile=True), encoding="utf-8")
