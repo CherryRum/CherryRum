@@ -15,5 +15,5 @@
 <p align="center"><strong>没有人能成为我，就像我也只能是我自己而成为不了任何其他人一样。</strong></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/CherryRum/CherryRum/main/leaf-sword.gif" width="100%" alt="竹影试剑 · 红围巾小剑客在竹林里挥剑斩落叶">
+  <img src="https://raw.githubusercontent.com/CherryRum/CherryRum/main/bamboo-seasons.webp" width="100%" alt="竹影试剑 · 红围巾小剑客昼夜练剑，御剑飞过四季竹林">
 </p>
