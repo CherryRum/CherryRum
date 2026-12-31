@@ -13,6 +13,6 @@
 <p align="center"><strong>没有人能成为我，就像我也只能是我自己而成为不了任何其他人一样。</strong></p>
 
 <picture>
-  <source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/CherryRum/CherryRum/output/snake-mobile.svg">
-  <img src="https://raw.githubusercontent.com/CherryRum/CherryRum/output/snake.svg?v=2" width="100%" alt="沿着我的 GitHub 公开贡献日历移动的贪吃蛇">
+  <source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/CherryRum/CherryRum/refs/heads/output/snake-mobile.svg">
+  <img src="https://raw.githubusercontent.com/CherryRum/CherryRum/refs/heads/output/snake.svg" width="100%" alt="沿着我的 GitHub 公开贡献日历移动的贪吃蛇">
 </picture>
